@@ -160,9 +160,9 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
     products[0]?.id ?? ''
   );
   const [newBatchPurity, setNewBatchPurity] = useState('99.8% Assay');
-  const [newBatchFacility, setNewBatchFacility] = useState('WHO-GMP-IN-04');
+  const [newBatchFacility] = useState('WHO-GMP-IN-04');
   const [newBatchMfg, setNewBatchMfg] = useState('2026-12-01');
-  const [newBatchExp, setNewBatchExp] = useState('2029-11-30');
+  const [newBatchExp] = useState('2029-11-30');
   const [batchError, setBatchError] = useState('');
 
   // Local settings draft
