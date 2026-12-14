@@ -31,6 +31,7 @@ interface HeaderProps {
   onSelectB2bNav: () => void;
   cartCount: number;
   quoteLineCount: number;
+  hotlinePhone?: string;
 }
 
 const PINCODE_PRESETS = [
@@ -67,6 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectB2bNav,
   cartCount,
   quoteLineCount,
+  hotlinePhone = '+91 84140 35493',
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -98,9 +100,29 @@ export const Header: React.FC<HeaderProps> = ({
         setSearchFocused(false);
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPincodeOpen(false);
+        setSearchFocused(false);
+        setMobileMenuOpen(false);
+      }
+    };
     document.addEventListener('mousedown', onOutsideClick);
-    return () => document.removeEventListener('mousedown', onOutsideClick);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onOutsideClick);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen]);
 
   const inlineMatches = useMemo(() => {
     const q = inlineQuery.trim().toLowerCase();
@@ -681,11 +703,11 @@ export const Header: React.FC<HeaderProps> = ({
 
                 {/* Direct Call CTA */}
                 <a
-                  href="tel:+918414035493"
+                  href={`tel:${hotlinePhone.replace(/[^+\d]/g, '')}`}
                   className="mt-3 flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#072E2B] px-4 text-xs font-semibold text-white active:scale-[0.98]"
                 >
                   <PhoneCall className="h-3.5 w-3.5 text-[#D9B36C]" />
-                  <span>Call Agartala HQ · +91 84140 35493</span>
+                  <span>Call Agartala HQ · {hotlinePhone}</span>
                 </a>
               </div>
             </motion.div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { MotionConfig } from 'motion/react';
 import {
@@ -35,13 +35,38 @@ import { SciencePipelineSection } from './components/SciencePipelineSection';
 import { PartnerHub, PartnerHubTab } from './components/PartnerHub';
 import { ClinicalFaqSection } from './components/ClinicalFaqSection';
 import { Footer } from './components/Footer';
-import { ProductDetailModal } from './components/ProductDetailModal';
-import { CartRfqDrawer } from './components/CartRfqDrawer';
-import { SearchModal } from './components/SearchModal';
-import { PharmacovigilanceModal } from './components/PharmacovigilanceModal';
-import { AdminPanelModal } from './components/AdminPanelModal';
-import { QuickRxUploadModal } from './components/QuickRxUploadModal';
 import { MobileBottomNav } from './components/MobileBottomNav';
+
+const ProductDetailModal = lazy(() =>
+  import('./components/ProductDetailModal').then((m) => ({
+    default: m.ProductDetailModal,
+  }))
+);
+const CartRfqDrawer = lazy(() =>
+  import('./components/CartRfqDrawer').then((m) => ({
+    default: m.CartRfqDrawer,
+  }))
+);
+const SearchModal = lazy(() =>
+  import('./components/SearchModal').then((m) => ({
+    default: m.SearchModal,
+  }))
+);
+const PharmacovigilanceModal = lazy(() =>
+  import('./components/PharmacovigilanceModal').then((m) => ({
+    default: m.PharmacovigilanceModal,
+  }))
+);
+const AdminPanelModal = lazy(() =>
+  import('./components/AdminPanelModal').then((m) => ({
+    default: m.AdminPanelModal,
+  }))
+);
+const QuickRxUploadModal = lazy(() =>
+  import('./components/QuickRxUploadModal').then((m) => ({
+    default: m.QuickRxUploadModal,
+  }))
+);
 
 const STORAGE_KEY = 'nutronis_admin_state_v3';
 
@@ -524,6 +549,7 @@ export default function App() {
         onSelectB2bNav={() => setPartnerTab('distributor')}
         cartCount={cartTotals.itemCount}
         quoteLineCount={quoteItems.length}
+        hotlinePhone={siteSettings.hotlinePhone}
       />
 
       <main>
@@ -607,78 +633,92 @@ export default function App() {
         onOpenAdmin={() => setAdminOpen(true)}
       />
 
-      {/* Interactive Modals & Slide-Over Drawer */}
-      <ProductDetailModal
-        product={selectedProduct}
-        audienceMode={audienceMode}
-        onClose={() => setSelectedProduct(null)}
-        onAddToCart={handleAddToCart}
-        onAddToQuote={handleAddToQuote}
-      />
+      {/* Code-Split Interactive Modals & Slide-Over Drawer */}
+      <Suspense fallback={null}>
+        {selectedProduct && (
+          <ProductDetailModal
+            product={selectedProduct}
+            audienceMode={audienceMode}
+            onClose={() => setSelectedProduct(null)}
+            onAddToCart={handleAddToCart}
+            onAddToQuote={handleAddToQuote}
+          />
+        )}
 
-      <CartRfqDrawer
-        open={drawerOpen}
-        activeTab={drawerTab}
-        onTabChange={setDrawerTab}
-        onClose={() => setDrawerOpen(false)}
-        siteSettings={siteSettings}
-        cartItems={cartItems}
-        quoteItems={quoteItems}
-        onUpdateCartQty={handleUpdateCartQty}
-        onRemoveCartItem={handleRemoveCartItem}
-        onAttachCartPrescription={handleAttachCartPrescription}
-        onClearCart={() => setCartItems([])}
-        onUpdateQuoteQty={handleUpdateQuoteQty}
-        onRemoveQuoteItem={handleRemoveQuoteItem}
-        onClearQuote={() => setQuoteItems([])}
-        onOrderSubmitted={(rec) => appendOperation('Direct Order', rec)}
-        onRfqSubmitted={(rec) => appendOperation('B2B RFQ', rec)}
-      />
+        {drawerOpen && (
+          <CartRfqDrawer
+            open={drawerOpen}
+            activeTab={drawerTab}
+            onTabChange={setDrawerTab}
+            onClose={() => setDrawerOpen(false)}
+            siteSettings={siteSettings}
+            cartItems={cartItems}
+            quoteItems={quoteItems}
+            onUpdateCartQty={handleUpdateCartQty}
+            onRemoveCartItem={handleRemoveCartItem}
+            onAttachCartPrescription={handleAttachCartPrescription}
+            onClearCart={() => setCartItems([])}
+            onUpdateQuoteQty={handleUpdateQuoteQty}
+            onRemoveQuoteItem={handleRemoveQuoteItem}
+            onClearQuote={() => setQuoteItems([])}
+            onOrderSubmitted={(rec) => appendOperation('Direct Order', rec)}
+            onRfqSubmitted={(rec) => appendOperation('B2B RFQ', rec)}
+          />
+        )}
 
-      <SearchModal
-        open={searchOpen}
-        products={products}
-        audienceMode={audienceMode}
-        onClose={() => setSearchOpen(false)}
-        onSelectProduct={setSelectedProduct}
-      />
+        {searchOpen && (
+          <SearchModal
+            open={searchOpen}
+            products={products}
+            audienceMode={audienceMode}
+            onClose={() => setSearchOpen(false)}
+            onSelectProduct={setSelectedProduct}
+          />
+        )}
 
-      <QuickRxUploadModal
-        open={quickRxOpen}
-        pincodeInfo={pincodeInfo}
-        onClose={() => setQuickRxOpen(false)}
-        onSubmitted={(rec) => {
-          appendOperation('Direct Order', rec);
-          showToast(`Prescription ${rec.id} sent to Nutronis clinical pharmacist`);
-        }}
-      />
+        {quickRxOpen && (
+          <QuickRxUploadModal
+            open={quickRxOpen}
+            pincodeInfo={pincodeInfo}
+            onClose={() => setQuickRxOpen(false)}
+            onSubmitted={(rec) => {
+              appendOperation('Direct Order', rec);
+              showToast(`Prescription ${rec.id} sent to Nutronis clinical pharmacist`);
+            }}
+          />
+        )}
 
-      <PharmacovigilanceModal
-        open={pvOpen}
-        products={products}
-        initialBatchCode={pvPrefillBatch}
-        onClose={() => setPvOpen(false)}
-        onReportSubmitted={(rec) => appendOperation('Pharmacovigilance', rec)}
-      />
+        {pvOpen && (
+          <PharmacovigilanceModal
+            open={pvOpen}
+            products={products}
+            initialBatchCode={pvPrefillBatch}
+            onClose={() => setPvOpen(false)}
+            onReportSubmitted={(rec) => appendOperation('Pharmacovigilance', rec)}
+          />
+        )}
 
-      <AdminPanelModal
-        open={adminOpen}
-        onClose={() => setAdminOpen(false)}
-        products={products}
-        batches={batches}
-        siteSettings={siteSettings}
-        auditLogs={auditLogs}
-        operations={operations}
-        onSaveProduct={handleAdminSaveProduct}
-        onDeleteProduct={handleAdminDeleteProduct}
-        onToggleProductStock={handleAdminToggleStock}
-        onToggleProductAudit={handleAdminToggleAudit}
-        onSaveBatch={handleAdminSaveBatch}
-        onUpdateBatchStatus={handleAdminUpdateBatchStatus}
-        onUpdateOperationStatus={handleAdminUpdateOperationStatus}
-        onUpdateSiteSettings={handleAdminUpdateSettings}
-        onResetAllData={handleAdminResetDefaults}
-      />
+        {adminOpen && (
+          <AdminPanelModal
+            open={adminOpen}
+            onClose={() => setAdminOpen(false)}
+            products={products}
+            batches={batches}
+            siteSettings={siteSettings}
+            auditLogs={auditLogs}
+            operations={operations}
+            onSaveProduct={handleAdminSaveProduct}
+            onDeleteProduct={handleAdminDeleteProduct}
+            onToggleProductStock={handleAdminToggleStock}
+            onToggleProductAudit={handleAdminToggleAudit}
+            onSaveBatch={handleAdminSaveBatch}
+            onUpdateBatchStatus={handleAdminUpdateBatchStatus}
+            onUpdateOperationStatus={handleAdminUpdateOperationStatus}
+            onUpdateSiteSettings={handleAdminUpdateSettings}
+            onResetAllData={handleAdminResetDefaults}
+          />
+        )}
+      </Suspense>
 
       {/* Fixed Mobile App Thumb-Zone Bottom Bar (lg:hidden) */}
       <MobileBottomNav
