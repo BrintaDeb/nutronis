@@ -1,0 +1,6 @@
+{
+  "name": "Nutronis — Precision Formulations & Clinical Transparency",
+  "description": "Modern pharmaceutical and nutraceutical storefront and B2B clinical portal featuring OTC wellness, Rx formulations, batch verification, R&D pipeline, and pharmacovigilance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

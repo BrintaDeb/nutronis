@@ -1,0 +1,440 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, Cambria, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Swiss Architectural Apothecary + Luminous Jewel Biotech Palette */
+  --color-alabaster: #F6F8F7;
+  --color-porcelain: #EEF3F1;
+  --color-charcoal: #0B1716;
+  --color-graphite: #455755;
+  --color-muted: #617370;
+  --color-bioteal: #0B6B63;
+  --color-bioteal-dark: #08544E;
+  --color-viridian-deep: #072E2B;
+  --color-obsidian: #041A19;
+  --color-emerald-glow: #14B8A6;
+  --color-champagne: #D9B36C;
+  --color-icesage: #ECF7F5;
+  --color-hairline: #DCE5E2;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-alabaster);
+    color: var(--color-charcoal);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+    overscroll-behavior-y: none;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  button, a, input, select, textarea {
+    outline-color: var(--color-bioteal);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 35, "WONK" 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide scrollbars cleanly for native-app horizontal swipe rails */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Mobile bottom safe-area helper */
+.pb-safe {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
+
+/* Editorial Section Eyebrow (Clean sentence/title-case with numeral, zero all-caps shouting) */
+.editorial-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-bioteal);
+  letter-spacing: 0.01em;
+}
+
+.editorial-kicker-index {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+/* Precision Architectural Micro-Grid Backdrop for Clinical Specimen Stages */
+.clinical-grid-backdrop {
+  background-image:
+    linear-gradient(to right, rgba(11, 107, 99, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 107, 99, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Subtle Mineral & Champagne Ambient Canvas */
+.biotech-ambient-canvas {
+  background-color: #F6F8F7;
+  background-image:
+    radial-gradient(720px circle at 6% 8%, rgba(20, 184, 166, 0.09), transparent 58%),
+    radial-gradient(640px circle at 94% 18%, rgba(217, 179, 108, 0.08), transparent 55%),
+    radial-gradient(640px circle at 88% 85%, rgba(11, 107, 99, 0.06), transparent 62%);
+}
+
+/* Obsidian-Emerald Atmospheric Backdrop for Hero & Stylish Footer */
+.obsidian-aurora-surface {
+  background-color: #041A19;
+  background-image:
+    radial-gradient(680px circle at 12% 10%, rgba(20, 184, 166, 0.22), transparent 58%),
+    radial-gradient(540px circle at 88% 18%, rgba(217, 179, 108, 0.14), transparent 56%),
+    radial-gradient(600px circle at 50% 100%, rgba(11, 107, 99, 0.2), transparent 62%),
+    linear-gradient(155deg, #041918 0%, #072E2B 52%, #041A19 100%);
+}
+
+.obsidian-grid-overlay {
+  background-image:
+    linear-gradient(to right, rgba(125, 211, 192, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(125, 211, 192, 0.055) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Compositor-Only Breathing Ambient Light Orbs */
+@keyframes aurora-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(16px, -12px, 0) scale(1.08);
+    opacity: 0.85;
+  }
+}
+
+.aurora-orb {
+  animation: aurora-drift 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.aurora-orb-delayed {
+  animation: aurora-drift 14s ease-in-out -5s infinite reverse;
+  will-change: transform, opacity;
+}
+
+/* Luminous Header Accent Rim Shimmer */
+@keyframes rim-shimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(200%, 0, 0);
+  }
+}
+
+.header-luminous-bar {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(90deg, #072E2B 0%, #0B6B63 45%, #14B8A6 68%, #D9B36C 100%);
+}
+
+.header-luminous-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  animation: rim-shimmer 5.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Molecular Floating Rotation & Hover Pulse */
+@keyframes molecule-float-rotate {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(0, -4.5px, 0) rotate(2.6deg);
+  }
+  50% {
+    transform: translate3d(0, -1px, 0) rotate(0.4deg);
+  }
+  75% {
+    transform: translate3d(0, 4px, 0) rotate(-2.6deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes molecule-hover-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes molecule-ring-pulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.molecule-float {
+  transform-origin: 160px 66px;
+  animation: molecule-float-rotate 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.molecule-pulse-layer {
+  transform-origin: 160px 66px;
+  transition: filter 260ms ease, transform 260ms ease;
+}
+
+.group\/molecule:hover .molecule-pulse-layer,
+.group\/molecule:focus-within .molecule-pulse-layer {
+  animation: molecule-hover-pulse 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 10px rgba(20, 184, 166, 0.32));
+}
+
+.molecule-node-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.group\/molecule:hover .molecule-node-halo,
+.group\/molecule:focus-within .molecule-node-halo {
+  animation: molecule-ring-pulse 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Upgraded Luminous Optical Glass Panel & Card Effect (<= 200ms crisp spring response) */
+.glass-hover-card {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 2px 10px -6px rgba(7, 46, 43, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition:
+    transform 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-hover-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    340px circle at var(--gx, 50%) var(--gy, 22%),
+    rgba(20, 184, 166, 0.14),
+    rgba(217, 179, 108, 0.06) 42%,
+    transparent 74%
+  );
+  transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 1;
+}
+
+.glass-hover-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1.5px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(20, 184, 166, 0.65) 38%,
+    rgba(217, 179, 108, 0.65) 68%,
+    transparent 100%
+  );
+  transition: opacity 200ms ease;
+  z-index: 2;
+}
+
+.glass-hover-card:hover {
+  transform: translateY(-2.5px);
+  border-color: rgba(11, 107, 99, 0.38);
+  box-shadow:
+    0 18px 34px -18px rgba(7, 46, 43, 0.24),
+    0 4px 12px -4px rgba(11, 107, 99, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.glass-hover-card:hover::before,
+.glass-hover-card:hover::after {
+  opacity: 1;
+}
+
+.glass-hover-card:active {
+  transform: translateY(0) scale(0.988);
+}
+
+.glass-hover-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Dark Frosted Glass Panel for Obsidian Footer & Hero Surfaces */
+.dark-glass-panel {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 16px 36px -22px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    transform 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 190ms ease,
+    background-color 190ms ease,
+    box-shadow 200ms ease;
+}
+
+.dark-glass-panel:hover {
+  transform: translateY(-2px);
+  border-color: rgba(125, 211, 192, 0.38);
+  box-shadow:
+    0 22px 42px -20px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(20, 184, 166, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Tactile Architectural Control Surface */
+.glass-hover-subtle {
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.glass-hover-subtle:hover {
+  transform: translateY(-1px);
+  border-color: rgba(11, 107, 99, 0.38);
+  box-shadow: 0 8px 18px -10px rgba(7, 46, 43, 0.22);
+}
+
+.glass-hover-subtle:active {
+  transform: translateY(0) scale(0.975);
+}
+
+/* Calibrated Specular Sheen Sweep on Primary CTA Buttons */
+.btn-glass-sheen {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.btn-glass-sheen::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: -130%;
+  width: 70%;
+  height: 140%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 440ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.btn-glass-sheen:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -10px rgba(7, 46, 43, 0.48);
+}
+
+.btn-glass-sheen:hover::after {
+  left: 145%;
+}
+
+.btn-glass-sheen:active {
+  transform: translateY(0) scale(0.975);
+}
+
+/* Precision Nav Link Underline Sweep */
+.nav-link-underline {
+  position: relative;
+}
+
+.nav-link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, #14B8A6, #D9B36C);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-link-underline:hover::after,
+.nav-link-underline:focus-visible::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
