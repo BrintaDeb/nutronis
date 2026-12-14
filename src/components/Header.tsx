@@ -212,7 +212,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <circle cx="19" cy="14" r="2.3" stroke="#D9B36C" strokeWidth="1.6" />
                 </svg>
               </span>
-              <span className="text-[14px] font-bold tracking-[0.22em] text-[#0B1716] transition-colors group-hover:text-[#0B6B63] sm:text-[15px]">
+              <span className="font-display text-[15px] font-semibold tracking-[0.2em] text-[#0B1716] transition-colors group-hover:text-[#0B6B63] sm:text-[17px]">
                 NUTRONIS
               </span>
             </a>
@@ -572,7 +572,7 @@ export const Header: React.FC<HeaderProps> = ({
               {/* Dark Obsidian Drawer Header */}
               <div className="obsidian-aurora-surface flex items-center justify-between px-5 py-4 text-white">
                 <div>
-                  <div className="text-xs font-bold tracking-[0.2em] text-white">
+                  <div className="font-display text-sm font-semibold tracking-[0.18em] text-white">
                     NUTRONIS
                   </div>
                   <div className="mt-0.5 font-mono text-[10px] text-[#9BE3D3]">

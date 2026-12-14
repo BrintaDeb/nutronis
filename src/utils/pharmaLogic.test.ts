@@ -12,6 +12,7 @@ import {
   formatCurrency,
   formatWhatsAppRfqMessage,
   getOfficeStatusIST,
+  getVisibleCatalogProducts,
   lookupPincodeServiceability,
   sanitizePhoneForWhatsApp,
   STANDARD_SHIPPING_FEE,
@@ -181,4 +182,12 @@ test('getOfficeStatusIST accurately computes Agartala HQ Mon-Sat 9:00-18:30 IST 
   const sundayClosed = getOfficeStatusIST(new Date('2026-12-13T06:30:00Z'));
   assert.equal(sundayClosed.isOpen, false);
   assert.equal(sundayClosed.label, 'Closed Today');
+});
+
+test('getVisibleCatalogProducts slices to 4 or 6 on mobile and preserves all items on desktop', () => {
+  assert.equal(getVisibleCatalogProducts(PRODUCTS, true, '4').length, 4);
+  assert.equal(getVisibleCatalogProducts(PRODUCTS, true, '6').length, 6);
+  assert.equal(getVisibleCatalogProducts(PRODUCTS, true, 'all').length, PRODUCTS.length);
+  assert.equal(getVisibleCatalogProducts(PRODUCTS, false, '4').length, PRODUCTS.length);
+  assert.equal(getVisibleCatalogProducts(PRODUCTS, false, '6').length, PRODUCTS.length);
 });

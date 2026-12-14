@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ChevronDown,
+  ChevronUp,
   Clock,
   Minus,
   Plus,
@@ -18,7 +20,12 @@ import {
   ProductType,
   TherapeuticArea,
 } from '../types/pharma';
-import { computeDiscountPercent, formatCurrency } from '../utils/pharmaLogic';
+import {
+  computeDiscountPercent,
+  formatCurrency,
+  getVisibleCatalogProducts,
+  type MobileGridMode,
+} from '../utils/pharmaLogic';
 import { PackagingVisual } from './PackagingVisual';
 import { ScrollReveal, SWISS_EASE } from './ScrollReveal';
 
@@ -41,8 +48,8 @@ const catalogGridVariants: Variants = {
   hidden: {},
   visible: {
     transition: {
-      staggerChildren: 0.075,
-      delayChildren: 0.04,
+      staggerChildren: 0.06,
+      delayChildren: 0.03,
     },
   },
 };
@@ -50,7 +57,7 @@ const catalogGridVariants: Variants = {
 const catalogCardVariants: Variants = {
   hidden: {
     opacity: 0,
-    y: 26,
+    y: 22,
     scale: 0.97,
   },
   visible: {
@@ -58,7 +65,7 @@ const catalogCardVariants: Variants = {
     y: 0,
     scale: 1,
     transition: {
-      duration: 0.48,
+      duration: 0.42,
       ease: SWISS_EASE,
     },
   },
@@ -78,6 +85,22 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
   onUpdateCartQty,
   onQuickAddToQuote,
 }) => {
+  const [mobileGridMode, setMobileGridMode] = useState<MobileGridMode>('6');
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(max-width: 639px)').matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
   const hasActiveFilters =
     filters.therapeuticArea !== 'All' ||
     filters.form !== 'All' ||
@@ -102,15 +125,23 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
   const getCartQty = (productId: string) =>
     cartItems.find((item) => item.product.id === productId)?.quantity ?? 0;
 
+  const visibleProducts = getVisibleCatalogProducts(
+    products,
+    isMobileViewport,
+    mobileGridMode
+  );
+  const isDenseMobile = isMobileViewport && mobileGridMode === '6';
+  const hiddenMobileCount = Math.max(0, products.length - visibleProducts.length);
+
   return (
     <section
       id="formulations"
-      className="biotech-ambient-canvas scroll-mt-20 py-16 sm:py-20"
+      className="biotech-ambient-canvas scroll-mt-20 py-10 sm:py-16 lg:py-20"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         {/* Architectural Pharmacy Shelf Header */}
         <ScrollReveal>
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="flex flex-col justify-between gap-3.5 md:flex-row md:items-end">
             <div>
               <p className="editorial-kicker">
                 <span className="editorial-kicker-index">02</span>
@@ -121,60 +152,97 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                     : `Delivering to ${pincodeInfo.city} (${pincodeInfo.pincode})`}
                 </span>
               </p>
-              <h2 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#0B1716] sm:text-4xl">
+              <h2 className="font-display mt-1.5 text-[26px] leading-tight font-semibold tracking-[-0.02em] text-[#0B1716] sm:mt-2 sm:text-4xl">
                 {filters.therapeuticArea === 'All'
                   ? 'Medicines & Clinical Wellness'
                   : `${filters.therapeuticArea} Formulations`}
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              {/* OTC / Rx Architectural Segmented Control */}
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-2.5">
+              <div className="flex items-center gap-2">
+                {/* OTC / Rx Architectural Segmented Control */}
+                <div
+                  role="group"
+                  aria-label="Filter by regulatory type"
+                  className="inline-flex items-center rounded-lg border border-[#DCE5E2] bg-[#EEF3F1] p-1"
+                >
+                  {(['All', 'OTC', 'Rx'] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setType(option)}
+                      aria-pressed={filters.type === option}
+                      className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-all sm:px-3.5 ${
+                        filters.type === option
+                          ? 'bg-[#0B6B63] text-white shadow-xs'
+                          : 'text-[#455755] hover:text-[#0B1716]'
+                      }`}
+                    >
+                      {option === 'All' ? 'All' : option}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Dosage Form Select */}
+                <label className="flex items-center">
+                  <span className="sr-only">Dosage Form</span>
+                  <select
+                    aria-label="Filter by dosage form"
+                    value={filters.form}
+                    onChange={(e) => setForm(e.target.value as DosageForm | 'All')}
+                    className="h-9 rounded-lg border border-[#DCE5E2] bg-white px-2.5 text-xs font-medium text-[#0B1716] focus:border-[#0B6B63] sm:px-3.5"
+                  >
+                    <option value="All">All Forms</option>
+                    {DOSAGE_FORMS.map((form) => (
+                      <option key={form} value={form}>
+                        {form}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {/* Mobile Grid Density Switcher: 4 (2x2), 6 (3x2), or All */}
               <div
                 role="group"
-                aria-label="Filter by regulatory type"
-                className="inline-flex items-center rounded-lg border border-[#DCE5E2] bg-[#EEF3F1] p-1"
+                aria-label="Mobile product grid view"
+                data-testid="mobile-grid-switcher"
+                className="inline-flex items-center rounded-lg border border-[#DCE5E2] bg-white p-0.5 shadow-2xs sm:hidden"
               >
-                {(['All', 'OTC', 'Rx'] as const).map((option) => (
+                {(
+                  [
+                    { id: '4', label: '4' },
+                    { id: '6', label: '6' },
+                    { id: 'all', label: 'All' },
+                  ] as const
+                ).map((opt) => (
                   <button
-                    key={option}
+                    key={opt.id}
                     type="button"
-                    onClick={() => setType(option)}
-                    aria-pressed={filters.type === option}
-                    className={`whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-medium transition-all ${
-                      filters.type === option
-                        ? 'bg-[#0B6B63] text-white shadow-xs'
-                        : 'text-[#455755] hover:text-[#0B1716]'
+                    onClick={() => setMobileGridMode(opt.id)}
+                    aria-pressed={mobileGridMode === opt.id}
+                    aria-label={
+                      opt.id === 'all'
+                        ? 'Show all products on mobile'
+                        : `Show ${opt.label}-product grid on mobile`
+                    }
+                    className={`min-h-[32px] whitespace-nowrap rounded-md px-2.5 font-mono text-[11px] font-semibold transition-all ${
+                      mobileGridMode === opt.id
+                        ? 'bg-[#072E2B] text-white shadow-xs'
+                        : 'text-[#5A6D6A]'
                     }`}
                   >
-                    {option === 'All' ? 'All' : option}
+                    {opt.label}
                   </button>
                 ))}
               </div>
-
-              {/* Dosage Form Select */}
-              <label className="flex items-center">
-                <span className="sr-only">Dosage Form</span>
-                <select
-                  aria-label="Filter by dosage form"
-                  value={filters.form}
-                  onChange={(e) => setForm(e.target.value as DosageForm | 'All')}
-                  className="h-9 rounded-lg border border-[#DCE5E2] bg-white px-3.5 text-xs font-medium text-[#0B1716] focus:border-[#0B6B63]"
-                >
-                  <option value="All">All Forms</option>
-                  {DOSAGE_FORMS.map((form) => (
-                    <option key={form} value={form}>
-                      {form}
-                    </option>
-                  ))}
-                </select>
-              </label>
 
               {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={onResetFilters}
-                  className="glass-hover-subtle inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCE5E2] bg-white px-3.5 text-xs font-medium text-[#455755] hover:text-[#0B6B63]"
+                  className="glass-hover-subtle inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCE5E2] bg-white px-3 text-xs font-medium text-[#455755] hover:text-[#0B6B63]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Reset</span>
@@ -187,7 +255,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
           <div
             role="group"
             aria-label="Filter by therapeutic area"
-            className="-mx-3.5 mt-5 flex items-center gap-1.5 overflow-x-auto border-b border-[#DCE5E2] px-3.5 pb-3 no-scrollbar sm:mx-0 sm:mt-6 sm:px-0 sm:pb-3.5"
+            className="-mx-3 mt-4 flex items-center gap-1.5 overflow-x-auto border-b border-[#DCE5E2] px-3 pb-3 no-scrollbar sm:mx-0 sm:mt-6 sm:px-0 sm:pb-3.5"
           >
             {(['All', ...THERAPEUTIC_AREAS] as const).map((area) => {
               const active = filters.therapeuticArea === area;
@@ -210,8 +278,8 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
           </div>
         </ScrollReveal>
 
-        {/* Pharmacy Merchandising Grid (2-col Native App Grid on Phone -> 3-col lg -> 4-col xl) */}
-        {products.length === 0 ? (
+        {/* Pharmacy Merchandising Grid (Mobile: 3x2 = 6-grid or 2x2 = 4-grid; Desktop: 2/3/4-col) */}
+        {visibleProducts.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-[#DCE5E2] bg-white p-10 text-center sm:mt-10 sm:p-14">
             <p className="font-display text-lg font-medium text-[#0B1716]">
               No medicines match these filters.
@@ -225,171 +293,277 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
             </button>
           </div>
         ) : (
-          <motion.div
-            key={`${filters.therapeuticArea}-${filters.form}-${filters.type}-${filters.search.trim().toLowerCase()}`}
-            data-testid="catalog-stagger-grid"
-            variants={catalogGridVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 'some' }}
-            className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4"
-          >
-            {products.map((product) => {
-              const isRx = product.type === 'Rx';
-              const qtyInCart = getCartQty(product.id);
-              const discountPct = computeDiscountPercent(product.price, product.mrp);
-              const eta = product.coldChain
-                ? 'Cold-Chain 24h'
-                : pincodeInfo.expressAvailable
-                  ? product.deliveryEta ?? 'Express 2 hrs'
-                  : '24–48 hrs';
+          <>
+            <motion.div
+              key={`${filters.therapeuticArea}-${filters.form}-${filters.type}-${filters.search.trim().toLowerCase()}-${isMobileViewport ? mobileGridMode : 'desktop'}`}
+              data-testid="catalog-stagger-grid"
+              data-mobile-grid={isMobileViewport ? mobileGridMode : 'desktop'}
+              variants={catalogGridVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 'some' }}
+              className={`mt-4 grid sm:mt-8 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4 ${
+                isDenseMobile ? 'grid-cols-3 gap-2' : 'grid-cols-2 gap-2.5'
+              }`}
+            >
+              {visibleProducts.map((product) => {
+                const isRx = product.type === 'Rx';
+                const qtyInCart = getCartQty(product.id);
+                const discountPct = computeDiscountPercent(product.price, product.mrp);
+                const eta = product.coldChain
+                  ? 'Cold-Chain 24h'
+                  : pincodeInfo.expressAvailable
+                    ? product.deliveryEta ?? 'Express 2 hrs'
+                    : '24–48 hrs';
 
-              return (
-                <motion.article
-                  key={product.id}
-                  data-testid={`product-card-${product.id}`}
-                  variants={catalogCardVariants}
-                  onMouseMove={handleCardPointerMove}
-                  className="glass-hover-card group flex flex-col overflow-hidden rounded-2xl border border-[#DCE5E2] bg-white"
-                >
+                return (
+                  <motion.article
+                    key={product.id}
+                    data-testid={`product-card-${product.id}`}
+                    variants={catalogCardVariants}
+                    onMouseMove={handleCardPointerMove}
+                    className={`glass-hover-card group flex flex-col overflow-hidden border border-[#DCE5E2] bg-white ${
+                      isDenseMobile ? 'rounded-xl sm:rounded-2xl' : 'rounded-2xl'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelectProduct(product)}
+                      className="w-full text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+                      aria-label={`View clinical details for ${product.name}`}
+                    >
+                      <PackagingVisual product={product} dense={isDenseMobile} />
+                    </button>
+
+                    <div
+                      className={`flex flex-1 flex-col justify-between ${
+                        isDenseMobile ? 'p-2 sm:p-4' : 'p-2.5 sm:p-4'
+                      }`}
+                    >
+                      <div>
+                        <div
+                          className={`items-center justify-between gap-1.5 text-[10px] text-[#617370] sm:text-[11px] ${
+                            isDenseMobile ? 'hidden sm:flex' : 'flex'
+                          }`}
+                        >
+                          <span className="truncate">{product.packSize}</span>
+                          {product.coldChain ? (
+                            <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[9px] font-semibold text-[#0B6B63] sm:text-[10px]">
+                              <Snowflake className="h-2.5 w-2.5 sm:h-3 sm:w-3" aria-hidden="true" />
+                              2–8°C
+                            </span>
+                          ) : (
+                            <span className="hidden shrink-0 items-center gap-1 text-[10px] text-[#0B6B63] sm:inline-flex">
+                              <Clock className="h-3 w-3" aria-hidden="true" />
+                              {eta}
+                            </span>
+                          )}
+                        </div>
+
+                        <h3
+                          className={`font-semibold text-[#0B1716] ${
+                            isDenseMobile
+                              ? 'min-h-[28px] text-[11px] leading-[1.25] sm:mt-2 sm:min-h-0 sm:text-[15px] sm:leading-snug'
+                              : 'mt-1.5 text-[13px] leading-snug sm:mt-2 sm:text-[15px]'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onSelectProduct(product)}
+                            className={`text-left transition-colors hover:text-[#0B6B63] ${
+                              isDenseMobile
+                                ? 'line-clamp-2 sm:line-clamp-1'
+                                : 'line-clamp-1'
+                            }`}
+                          >
+                            {product.name}
+                          </button>
+                        </h3>
+
+                        <p
+                          className={`truncate text-[10px] text-[#617370] sm:mt-1 sm:text-[11px] ${
+                            isDenseMobile ? 'hidden sm:block' : 'mt-0.5'
+                          }`}
+                        >
+                          {product.molecule}
+                        </p>
+                      </div>
+
+                      {/* Signature Pharmacy Price Lockup + Touch-Ergonomic Inline ADD / Stepper */}
+                      <div
+                        className={`flex flex-col border-t border-[#DCE5E2]/80 sm:mt-4 sm:flex-row sm:items-end sm:justify-between sm:gap-2 sm:pt-3.5 ${
+                          isDenseMobile
+                            ? 'mt-2 gap-1.5 pt-2'
+                            : 'mt-2.5 gap-2 pt-2.5'
+                        }`}
+                      >
+                        <div className="font-mono tabular-nums">
+                          {audienceMode === 'b2b' ? (
+                            <>
+                              <div
+                                className={`font-semibold text-[#0B1716] ${
+                                  isDenseMobile
+                                    ? 'text-[11px] sm:text-[15px]'
+                                    : 'text-[14px] sm:text-[15px]'
+                                }`}
+                              >
+                                {formatCurrency(product.b2bUnitPrice)}
+                                <span className="text-[9px] font-normal text-[#617370] sm:text-[10px]">
+                                  /u
+                                </span>
+                              </div>
+                              <div className="text-[9px] font-medium text-[#0B6B63] sm:text-[10px]">
+                                MOQ {product.b2bMoq}
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <div className="flex flex-wrap items-baseline gap-1">
+                                <span
+                                  className={`font-semibold text-[#0B1716] ${
+                                    isDenseMobile
+                                      ? 'text-[12px] sm:text-[15px]'
+                                      : 'text-[14px] sm:text-[15px]'
+                                  }`}
+                                >
+                                  {formatCurrency(product.price)}
+                                </span>
+                                {product.mrp && product.mrp > product.price && (
+                                  <span
+                                    className={`text-[#8FA19D] line-through ${
+                                      isDenseMobile
+                                        ? 'text-[9px] sm:text-[11px]'
+                                        : 'text-[10px] sm:text-[11px]'
+                                    }`}
+                                  >
+                                    {formatCurrency(product.mrp)}
+                                  </span>
+                                )}
+                              </div>
+                              {discountPct > 0 && (
+                                <div
+                                  className={`font-semibold text-[#0B6B63] ${
+                                    isDenseMobile
+                                      ? 'hidden sm:block sm:text-[10px]'
+                                      : 'text-[10px]'
+                                  }`}
+                                >
+                                  Save {discountPct}%
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+
+                        {audienceMode === 'b2b' ? (
+                          <button
+                            type="button"
+                            disabled={!product.inStock}
+                            onClick={() => onQuickAddToQuote(product)}
+                            className={`btn-glass-sheen inline-flex w-full items-center justify-center gap-1 bg-gradient-to-r from-[#0B6B63] to-[#08544E] font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300 sm:h-9 sm:w-auto sm:rounded-lg sm:px-3.5 sm:text-xs whitespace-nowrap ${
+                              isDenseMobile
+                                ? 'h-9 rounded-lg px-2 text-[11px]'
+                                : 'h-10 rounded-xl px-3 text-xs'
+                            }`}
+                          >
+                            <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                            <span>Quote</span>
+                          </button>
+                        ) : isRx ? (
+                          <button
+                            type="button"
+                            disabled={!product.inStock}
+                            onClick={() => onSelectProduct(product)}
+                            className={`btn-glass-sheen inline-flex w-full items-center justify-center bg-[#072E2B] font-semibold text-white hover:bg-[#0B6B63] disabled:cursor-not-allowed disabled:bg-slate-300 sm:h-9 sm:w-auto sm:rounded-lg sm:px-3.5 sm:text-xs whitespace-nowrap ${
+                              isDenseMobile
+                                ? 'h-9 rounded-lg px-2 text-[11px]'
+                                : 'h-10 rounded-xl px-3 text-xs'
+                            }`}
+                          >
+                            {isDenseMobile ? 'Rx Order' : 'Upload Rx'}
+                          </button>
+                        ) : qtyInCart > 0 ? (
+                          <div
+                            data-testid={`stepper-${product.id}`}
+                            className={`inline-flex w-full items-center justify-between overflow-hidden border border-[#0B6B63] bg-[#ECF7F5] sm:h-9 sm:w-auto sm:rounded-lg ${
+                              isDenseMobile ? 'h-9 rounded-lg' : 'h-10 rounded-xl'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => onUpdateCartQty(product.id, -1)}
+                              aria-label={`Decrease ${product.name} quantity`}
+                              className={`inline-flex h-full items-center justify-center text-[#0B6B63] transition-colors hover:bg-[#0B6B63] hover:text-white sm:w-8 ${
+                                isDenseMobile ? 'w-7' : 'w-10'
+                              }`}
+                            >
+                              <Minus className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                            </button>
+                            <span className="min-w-[18px] text-center font-mono text-xs font-semibold text-[#0B1716] tabular-nums sm:min-w-[24px]">
+                              {qtyInCart}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onUpdateCartQty(product.id, 1)}
+                              aria-label={`Increase ${product.name} quantity`}
+                              className={`inline-flex h-full items-center justify-center text-[#0B6B63] transition-colors hover:bg-[#0B6B63] hover:text-white sm:w-8 ${
+                                isDenseMobile ? 'w-7' : 'w-10'
+                              }`}
+                            >
+                              <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!product.inStock}
+                            onClick={() => onQuickAddToCart(product)}
+                            aria-label={`Add ${product.name} to cart`}
+                            className={`btn-glass-sheen inline-flex w-full items-center justify-center gap-1 bg-gradient-to-r from-[#0B6B63] to-[#08544E] font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300 sm:h-9 sm:w-auto sm:rounded-lg sm:px-4 sm:text-xs whitespace-nowrap ${
+                              isDenseMobile
+                                ? 'h-9 rounded-lg px-2 text-[11px]'
+                                : 'h-10 rounded-xl px-4 text-xs'
+                            }`}
+                          >
+                            <span>{product.inStock ? 'ADD' : 'Out'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </motion.article>
+                );
+              })}
+            </motion.div>
+
+            {/* Mobile Expand / Compact Toggle below the 4- or 6-Product Grid */}
+            {isMobileViewport && products.length > 4 && (
+              <div className="mt-4 flex items-center justify-center sm:hidden">
+                {hiddenMobileCount > 0 ? (
                   <button
                     type="button"
-                    onClick={() => onSelectProduct(product)}
-                    className="w-full text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
-                    aria-label={`View clinical details for ${product.name}`}
+                    data-testid="mobile-expand-catalog"
+                    onClick={() => setMobileGridMode('all')}
+                    className="glass-hover-subtle inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#0B6B63]/30 bg-white px-4 text-xs font-semibold text-[#0B6B63] shadow-xs active:scale-[0.98]"
                   >
-                    <PackagingVisual product={product} />
+                    <span>
+                      View All {products.length} Formulations (+{hiddenMobileCount} more)
+                    </span>
+                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
                   </button>
-
-                  <div className="flex flex-1 flex-col justify-between p-3 sm:p-4">
-                    <div>
-                      <div className="flex items-center justify-between gap-1.5 text-[10px] text-[#617370] sm:text-[11px]">
-                        <span className="truncate">{product.packSize}</span>
-                        {product.coldChain ? (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[9px] font-semibold text-[#0B6B63] sm:text-[10px]">
-                            <Snowflake className="h-2.5 w-2.5 sm:h-3 sm:w-3" aria-hidden="true" />
-                            2–8°C
-                          </span>
-                        ) : (
-                          <span className="hidden shrink-0 items-center gap-1 text-[10px] text-[#0B6B63] sm:inline-flex">
-                            <Clock className="h-3 w-3" aria-hidden="true" />
-                            {eta}
-                          </span>
-                        )}
-                      </div>
-
-                      <h3 className="mt-1.5 text-[13px] font-semibold leading-snug text-[#0B1716] sm:mt-2 sm:text-[15px]">
-                        <button
-                          type="button"
-                          onClick={() => onSelectProduct(product)}
-                          className="line-clamp-1 text-left transition-colors hover:text-[#0B6B63]"
-                        >
-                          {product.name}
-                        </button>
-                      </h3>
-
-                      <p className="mt-0.5 truncate text-[10px] text-[#617370] sm:mt-1 sm:text-[11px]">
-                        {product.molecule}
-                      </p>
-                    </div>
-
-                    {/* Signature Pharmacy Price Lockup + Touch-Ergonomic Inline ADD / Stepper */}
-                    <div className="mt-3 flex flex-col gap-2.5 border-t border-[#DCE5E2]/80 pt-3 sm:mt-4 sm:flex-row sm:items-end sm:justify-between sm:gap-2 sm:pt-3.5">
-                      <div className="font-mono tabular-nums">
-                        {audienceMode === 'b2b' ? (
-                          <>
-                            <div className="text-[14px] font-semibold text-[#0B1716] sm:text-[15px]">
-                              {formatCurrency(product.b2bUnitPrice)}
-                              <span className="text-[10px] font-normal text-[#617370]">
-                                /u
-                              </span>
-                            </div>
-                            <div className="text-[10px] font-medium text-[#0B6B63]">
-                              MOQ {product.b2bMoq}
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <div className="flex items-baseline gap-1.5">
-                              <span className="text-[14px] font-semibold text-[#0B1716] sm:text-[15px]">
-                                {formatCurrency(product.price)}
-                              </span>
-                              {product.mrp && product.mrp > product.price && (
-                                <span className="text-[10px] text-[#8FA19D] line-through sm:text-[11px]">
-                                  {formatCurrency(product.mrp)}
-                                </span>
-                              )}
-                            </div>
-                            {discountPct > 0 && (
-                              <div className="text-[10px] font-semibold text-[#0B6B63]">
-                                Save {discountPct}%
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-
-                      {audienceMode === 'b2b' ? (
-                        <button
-                          type="button"
-                          disabled={!product.inStock}
-                          onClick={() => onQuickAddToQuote(product)}
-                          className="btn-glass-sheen inline-flex h-10 w-full items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-[#0B6B63] to-[#08544E] px-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300 sm:h-9 sm:w-auto sm:rounded-lg sm:px-3.5 whitespace-nowrap"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          <span>Quote</span>
-                        </button>
-                      ) : isRx ? (
-                        <button
-                          type="button"
-                          disabled={!product.inStock}
-                          onClick={() => onSelectProduct(product)}
-                          className="btn-glass-sheen inline-flex h-10 w-full items-center justify-center rounded-xl bg-[#072E2B] px-3 text-xs font-semibold text-white hover:bg-[#0B6B63] disabled:cursor-not-allowed disabled:bg-slate-300 sm:h-9 sm:w-auto sm:rounded-lg sm:px-3.5 whitespace-nowrap"
-                        >
-                          Upload Rx
-                        </button>
-                      ) : qtyInCart > 0 ? (
-                        <div
-                          data-testid={`stepper-${product.id}`}
-                          className="inline-flex h-10 w-full items-center justify-between overflow-hidden rounded-xl border border-[#0B6B63] bg-[#ECF7F5] sm:h-9 sm:w-auto sm:rounded-lg"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => onUpdateCartQty(product.id, -1)}
-                            aria-label={`Decrease ${product.name} quantity`}
-                            className="inline-flex h-full w-10 items-center justify-center text-[#0B6B63] transition-colors hover:bg-[#0B6B63] hover:text-white sm:w-8"
-                          >
-                            <Minus className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="min-w-[24px] text-center font-mono text-xs font-semibold text-[#0B1716] tabular-nums">
-                            {qtyInCart}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => onUpdateCartQty(product.id, 1)}
-                            aria-label={`Increase ${product.name} quantity`}
-                            className="inline-flex h-full w-10 items-center justify-center text-[#0B6B63] transition-colors hover:bg-[#0B6B63] hover:text-white sm:w-8"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={!product.inStock}
-                          onClick={() => onQuickAddToCart(product)}
-                          aria-label={`Add ${product.name} to cart`}
-                          className="btn-glass-sheen inline-flex h-10 w-full items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-[#0B6B63] to-[#08544E] px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300 sm:h-9 sm:w-auto sm:rounded-lg whitespace-nowrap"
-                        >
-                          <span>{product.inStock ? 'ADD' : 'Out'}</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </motion.article>
-              );
-            })}
-          </motion.div>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="mobile-collapse-catalog"
+                    onClick={() => setMobileGridMode('6')}
+                    className="glass-hover-subtle inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#DCE5E2] bg-white px-4 text-xs font-semibold text-[#455755] active:scale-[0.98]"
+                  >
+                    <span>Show Compact 6-Product Grid</span>
+                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
     </section>

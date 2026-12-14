@@ -379,10 +379,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       <circle cx="264" cy="98" r="3.5" fill="#455755" />
                       <circle cx="40" cy="36" r="3.5" fill="#455755" />
 
-                      <text x="273" y="37" fill="#0B6B63" fontSize="10" fontFamily="JetBrains Mono, monospace">
+                      <text x="273" y="37" fill="#0B6B63" fontSize="10" fontFamily="IBM Plex Mono, monospace">
                         OH
                       </text>
-                      <text x="14" y="39" fill="#455755" fontSize="10" fontFamily="JetBrains Mono, monospace">
+                      <text x="14" y="39" fill="#455755" fontSize="10" fontFamily="IBM Plex Mono, monospace">
                         CH3
                       </text>
                     </g>

@@ -387,3 +387,18 @@ export function lookupPincodeServiceability(rawPincode: string): {
   };
 }
 
+export type MobileGridMode = '4' | '6' | 'all';
+
+export function getVisibleCatalogProducts<T>(
+  products: T[],
+  isMobile: boolean,
+  mode: MobileGridMode
+): T[] {
+  if (!isMobile || mode === 'all') {
+    return products;
+  }
+  const limit = mode === '4' ? 4 : 6;
+  return products.slice(0, limit);
+}
+
+
